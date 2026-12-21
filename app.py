@@ -34,35 +34,35 @@ estimated_db = calc_db(volume, earphone_type)
 # 볼륨이 높고 오래 쓸수록 전기 에너지(배터리) 소모 증가
 battery_use = round((volume / 100) * hours * 15, 1)
 
-# 3. [생명공학] WHO-ITU 기준 데시벨(dB)별 하루 권장 최대 청취 시간 계산
+# 3. [생명공학] WHO-ITU 기준 데시벨(dB)별 하루 권장 최대 청취 시간 계산 (살짝 강화된 0.8배 기준 적용)
 # 기준: 80dB에서 주 40시간(하루 약 5.71시간), 3dB 증가할 때마다 허용 시간 절반으로 감소
-def calc_who_daily_safe_hours(db):
+def calc_who_daily_safe_hours(db, strict_factor=0.8):
     if db < 80:
-        return 8.0  # 그래프 가독성을 위해 80dB 미만은 최대 8시간으로 표시 (실제는 더 김)
+        return round(8.0 * strict_factor, 2)  # 80dB 미만 구간에도 동일하게 강화 기준 반영 (최대 6.4시간)
     weekly_hours = 40 * (0.5 ** ((db - 80) / 3))
-    daily_hours = weekly_hours / 7
+    daily_hours = (weekly_hours / 7) * strict_factor
     return round(daily_hours, 2)
 
 safe_hours = calc_who_daily_safe_hours(estimated_db)
 
-# 4. [소프트웨어] 결과 출력 및 조건문 판정 (살짝 강화된 기준 적용)
+# 4. [소프트웨어] 결과 출력 및 조건문 판정 (그래프와 동일한 safe_hours 기준)
 st.divider()
 st.subheader("2️⃣ 분석 결과")
 
 col1, col2, col3 = st.columns(3)
 col1.metric("예상 소리 크기", f"{estimated_db} dB")
-col2.metric("하루 권장 최대 시간", f"{safe_hours} 시간" if estimated_db >= 80 else "안전 (8시간+)")
+col2.metric("하루 권장 최대 시간", f"{safe_hours} 시간" if estimated_db >= 80 else f"안전 ({safe_hours}시간+)")
 col3.metric("예상 배터리 소모", f"{battery_use}%")
 
-# 조건문에 따른 안전 / 주의 / 위험 메시지 출력 (80% / 110% 기준)
-if hours <= safe_hours * 0.8:
-    st.success("✅ **안전!** WHO 권장 기준 안에 여유롭게 들어와 귀가 편안한 수준이에요.")
-elif hours <= safe_hours * 1.1:
+# 조건문에 따른 안전 / 주의 / 위험 메시지 출력
+if hours <= safe_hours:
+    st.success("✅ **안전!** 보수적으로 잡은 WHO 권장 기준 안에 들어와 귀가 편안한 수준이에요.")
+elif hours <= safe_hours * 1.375:  # 원래 권장 시간의 약 1.1배 수준 (0.8 * 1.375 = 1.1)
     st.warning("⚠️ **주의!** 권장 시간에 거의 다다랐거나 조금 넘었어요. 지금 **최소 15분**은 이어폰을 빼고 쉬어주세요.")
 else:
     st.error("🚨 **위험!** 귀 안의 청각 세포가 매우 피로한 상태예요! 볼륨을 **60% 이하**로 낮추고 당장 휴식하세요.")
 
-# 5. [소프트웨어] 볼륨별 권장 안전 시간 선 그래프 (10% 간격)
+# 5. [소프트웨어] 볼륨별 권장 안전 시간 선 그래프 (10% 간격, 위 안전도 기준과 동일 적용)
 st.divider()
 st.subheader("3️⃣ 한눈에 보는 볼륨별 안전 청취 시간 (시간)")
 
@@ -79,5 +79,5 @@ st.line_chart(chart_df)
 # 하단 간단 팁
 st.info(
     "💡 **알고 계셨나요?** WHO(세계보건기구)는 **80dB 이하에서 주 40시간(하루 약 5.7시간)** 이내로 듣는 것을 권장하며, "
-    "볼륨은 최대의 **60% 이하**로 유지할 것을 안내합니다. (소리가 **3dB** 커질 때마다 안전 시간은 절반으로 줄어듭니다.)"
+    "볼륨은 최대의 **60% 이하**로 유지할 것을 안내합니다. (이 앱은 귀 건강 보호를 위해 기존 권장 시간보다 **20% 더 여유를 둔 보수적 기준**을 적용하고 있습니다.)"
 )
