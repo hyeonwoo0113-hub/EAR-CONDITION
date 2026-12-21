@@ -45,7 +45,7 @@ def calc_who_daily_safe_hours(db):
 
 safe_hours = calc_who_daily_safe_hours(estimated_db)
 
-# 4. [소프트웨어] 결과 출력 및 조건문 판정
+# 4. [소프트웨어] 결과 출력 및 조건문 판정 (살짝 강화된 기준 적용)
 st.divider()
 st.subheader("2️⃣ 분석 결과")
 
@@ -54,11 +54,11 @@ col1.metric("예상 소리 크기", f"{estimated_db} dB")
 col2.metric("하루 권장 최대 시간", f"{safe_hours} 시간" if estimated_db >= 80 else "안전 (8시간+)")
 col3.metric("예상 배터리 소모", f"{battery_use}%")
 
-# 조건문에 따른 안전 / 주의 / 위험 메시지 출력
-if hours <= safe_hours:
-    st.success("✅ **안전!** WHO 권장 기준 안에 들어와 귀가 편안하게 버틸 수 있는 수준이에요.")
-elif hours <= safe_hours * 1.5:
-    st.warning("⚠️ **주의!** WHO 권장 시간보다 조금 많이 들었어요. 지금 **최소 15분**은 이어폰을 빼고 쉬어주세요.")
+# 조건문에 따른 안전 / 주의 / 위험 메시지 출력 (80% / 110% 기준)
+if hours <= safe_hours * 0.8:
+    st.success("✅ **안전!** WHO 권장 기준 안에 여유롭게 들어와 귀가 편안한 수준이에요.")
+elif hours <= safe_hours * 1.1:
+    st.warning("⚠️ **주의!** 권장 시간에 거의 다다랐거나 조금 넘었어요. 지금 **최소 15분**은 이어폰을 빼고 쉬어주세요.")
 else:
     st.error("🚨 **위험!** 귀 안의 청각 세포가 매우 피로한 상태예요! 볼륨을 **60% 이하**로 낮추고 당장 휴식하세요.")
 
